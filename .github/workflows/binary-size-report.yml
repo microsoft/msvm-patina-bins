@@ -18,6 +18,9 @@ jobs:
   run:
     name: Binary Size Report
     runs-on: ubuntu-latest
+    env:
+      BASE_REF: ${{ github.base_ref }}
+      HEAD_REF: ${{ github.head_ref }}
     steps:
 
       - name: ✅ Checkout Base Branch (${{ github.base_ref }}) ✅
@@ -88,8 +91,8 @@ jobs:
             }'
           }
 
-          SHA1="${{ github.base_ref }}"
-          SHA2="${{ github.head_ref }}"
+          SHA1="$BASE_REF"
+          SHA2="$HEAD_REF"
 
           MSVM_X64_SHA1_DEBUG_SIZE=${{ steps.size-base.outputs.msvm_x64_debug }}
           MSVM_X64_SHA2_DEBUG_SIZE=${{ steps.size-pr.outputs.msvm_x64_debug }}
@@ -107,16 +110,16 @@ jobs:
             "$(pretty_size "$MSVM_X64_SHA2_RELEASE_SIZE")" \
             "$(pretty_size "$MSVM_X64_RELEASE_DIFF")")"
 
-          MSVM_AARCH64_SHA1_DEBUG_SIZE=${{ steps.size-base.outputs.aarch64_debug }}
-          MSVM_AARCH64_SHA2_DEBUG_SIZE=${{ steps.size-pr.outputs.aarch64_debug }}
+          MSVM_AARCH64_SHA1_DEBUG_SIZE=${{ steps.size-base.outputs.msvm_aarch64_debug }}
+          MSVM_AARCH64_SHA2_DEBUG_SIZE=${{ steps.size-pr.outputs.msvm_aarch64_debug }}
           MSVM_AARCH64_DEBUG_DIFF=$((MSVM_AARCH64_SHA2_DEBUG_SIZE - MSVM_AARCH64_SHA1_DEBUG_SIZE))
           MSVM_AARCH64_DEBUG_DIFF_COLUMN="$(printf '`%11s`<br>`%11s`<br>**`Δ %9s`**' \
             "$(pretty_size "$MSVM_AARCH64_SHA1_DEBUG_SIZE")" \
             "$(pretty_size "$MSVM_AARCH64_SHA2_DEBUG_SIZE")" \
             "$(pretty_size "$MSVM_AARCH64_DEBUG_DIFF")")"
 
-          MSVM_AARCH64_SHA1_RELEASE_SIZE=${{ steps.size-base.outputs.aarch64_release }}
-          MSVM_AARCH64_SHA2_RELEASE_SIZE=${{ steps.size-pr.outputs.aarch64_release }}
+          MSVM_AARCH64_SHA1_RELEASE_SIZE=${{ steps.size-base.outputs.msvm_aarch64_release }}
+          MSVM_AARCH64_SHA2_RELEASE_SIZE=${{ steps.size-pr.outputs.msvm_aarch64_release }}
           MSVM_AARCH64_RELEASE_DIFF=$((MSVM_AARCH64_SHA2_RELEASE_SIZE - MSVM_AARCH64_SHA1_RELEASE_SIZE))
           MSVM_AARCH64_RELEASE_DIFF_COLUMN="$(printf '`%11s`<br>`%11s`<br>**`Δ %9s`**' \
             "$(pretty_size "$MSVM_AARCH64_SHA1_RELEASE_SIZE")" \
@@ -139,8 +142,8 @@ jobs:
         run: |
           mkdir -p pr-data
           echo "${{ github.event.pull_request.number }}" > pr-data/pr_number.txt
-          echo "${{ github.base_ref }}" > pr-data/base_ref.txt
-          echo "${{ github.head_ref }}" > pr-data/head_ref.txt
+          echo "$BASE_REF" > pr-data/base_ref.txt
+          echo "$HEAD_REF" > pr-data/head_ref.txt
           cp "$GITHUB_WORKSPACE/binary_size_report.md" pr-data/
 
       - name: 📤 Upload PR Data and Report

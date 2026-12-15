@@ -19,7 +19,7 @@ const MSVM_PATINA_CONFIG_HOB_GUID: BinaryGuid =
     BinaryGuid::from_fields(0x1feb5a86, 0x7695, 0x4a5c, 0x93, 0x49, &[0x7d, 0x24, 0x3a, 0x43, 0x99, 0x49]);
 
 const MSVM_PATINA_CONFIG_HOB_VERSION_MAJOR: u32 = 1;
-const MSVM_PATINA_CONFIG_HOB_VERSION_MINOR: u32 = 0;
+const MSVM_PATINA_CONFIG_HOB_VERSION_MINOR: u32 = 1;
 
 /// This must match the configuration structure in mu_msvm
 /// #pragma pack(push, 1)
@@ -29,6 +29,9 @@ const MSVM_PATINA_CONFIG_HOB_VERSION_MINOR: u32 = 0;
 /// #if defined (MDE_CPU_AARCH64)
 ///   EFI_PHYSICAL_ADDRESS    GicDistributorBase;
 ///   EFI_PHYSICAL_ADDRESS    GicRedistributorBase;
+/// #endif
+/// #if defined (MDE_CPU_X64)
+///   UINT64                  TscFrequency;
 /// #endif
 /// } MSVM_PATINA_CONFIG;
 /// #pragma pack(pop)
@@ -43,6 +46,9 @@ pub struct MsvmPatinaConfig {
     /// Base address of the GIC redistributor (AArch64 only).
     #[cfg(target_arch = "aarch64")]
     pub gic_redistributor_base: patina::standard::efi::PhysicalAddress,
+    /// Raw TSC frequency in Hz (X64 only).
+    #[cfg(target_arch = "x86_64")]
+    pub tsc_frequency: u64,
 }
 
 /// The version prefix common to every revision of [`MsvmPatinaConfig`].
@@ -59,6 +65,24 @@ pub struct MsvmPatinaConfigVersion {
 }
 
 impl MsvmPatinaConfig {
+    fn from_bytes(data: &[u8]) -> Result<Self, EfiError> {
+        let (version, _) =
+            Ref::<_, MsvmPatinaConfigVersion>::from_prefix(data).map_err(|_| EfiError::InvalidParameter)?;
+        if version.version_major != MSVM_PATINA_CONFIG_HOB_VERSION_MAJOR
+            || (cfg!(target_arch = "x86_64") && version.version_minor < MSVM_PATINA_CONFIG_HOB_VERSION_MINOR)
+        {
+            return Err(EfiError::InvalidParameter);
+        }
+
+        let (config, _) = Ref::<_, Self>::from_prefix(data).map_err(|_| EfiError::InvalidParameter)?;
+        #[cfg(target_arch = "x86_64")]
+        if config.tsc_frequency == 0 {
+            return Err(EfiError::InvalidParameter);
+        }
+
+        Ok(*config)
+    }
+
     /// Find the MSVM Patina Config HOB in the given HOB list and returns it.
     ///
     /// # Safety
@@ -76,32 +100,7 @@ impl MsvmPatinaConfig {
             if let Hob::GuidHob(guid_hob, data) = hob
                 && guid_hob.name == MSVM_PATINA_CONFIG_HOB_GUID
             {
-                let (version, _) = Ref::<_, MsvmPatinaConfigVersion>::from_prefix(data).map_err(|_| {
-                    log::error!("MSVM Patina Config HOB payload is too small to contain a version");
-                    EfiError::InvalidParameter
-                })?;
-
-                if version.version_major != MSVM_PATINA_CONFIG_HOB_VERSION_MAJOR {
-                    log::error!("MSVM Patina Config HOB has incorrect major version");
-                    return Err(EfiError::InvalidParameter);
-                }
-
-                // While the minor version is 0 clippy will complain, but leave the logic here for when
-                // the minor is incremented
-                #[allow(clippy::absurd_extreme_comparisons)]
-                if version.version_minor < MSVM_PATINA_CONFIG_HOB_VERSION_MINOR {
-                    log::error!("MSVM Patina Config HOB has lower minor version, cannot interpret");
-                    return Err(EfiError::InvalidParameter);
-                }
-
-                // A producer with a higher minor version may append trailing fields that this
-                // consumer does not know about, so only the known prefix is interpreted.
-                let (config, _) = Ref::<_, MsvmPatinaConfig>::from_prefix(data).map_err(|_| {
-                    log::error!("MSVM Patina Config HOB payload is smaller than its declared version requires");
-                    EfiError::InvalidParameter
-                })?;
-
-                return Ok(*config);
+                return Self::from_bytes(data);
             }
         }
 

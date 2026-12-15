@@ -71,10 +71,6 @@ struct Msvm;
 impl MemoryInfo for Msvm {}
 
 impl CpuInfo for Msvm {
-    fn perf_timer_frequency() -> Option<u64> {
-        Some(1_000_000)
-    }
-
     #[cfg(target_arch = "aarch64")]
     fn gic_bases() -> GicBases {
         // SAFETY: gicd and gicr bases correctly point to the register spaces.

@@ -27,11 +27,16 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - name: Authenticate with Entra and queue ADO
+      - name: Azure login (OIDC)
+        uses: azure/login@8c334a195cbb38e46038007b304988d888bf676a
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Queue ADO probe
         shell: pwsh
         env:
-          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           ADO_ORGANIZATION_URL: ${{ secrets.ADO_ORGANIZATION_URL }}
           ADO_PROJECT: ${{ secrets.ADO_PROJECT }}
           ADO_PIPELINE_ID: ${{ secrets.ADO_PIPELINE_ID }}
@@ -41,7 +46,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('AZURE_TENANT_ID', 'AZURE_CLIENT_ID', 'ADO_ORGANIZATION_URL', 'ADO_PROJECT', 'ADO_PIPELINE_ID', 'ADO_PIPELINE_REF')) {
+          foreach ($name in @('ADO_ORGANIZATION_URL', 'ADO_PROJECT', 'ADO_PIPELINE_ID', 'ADO_PIPELINE_REF')) {
               if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
                   throw "Missing GitHub environment secret: $name"
               }
@@ -68,17 +73,13 @@ jobs:
               $commit = Invoke-RestMethod "$api/commits/$env:RELEASE_TAG" -Headers $headers
               $sourceCommit = $commit.sha
           }
-          $oidcUri = "$env:ACTIONS_ID_TOKEN_REQUEST_URL&audience=api%3A%2F%2FAzureADTokenExchange"
-          $oidc = Invoke-RestMethod $oidcUri -Headers @{ Authorization = "Bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" }
-          Write-Host "::add-mask::$($oidc.value)"
-          $token = Invoke-RestMethod "https://login.microsoftonline.com/$env:AZURE_TENANT_ID/oauth2/v2.0/token" -Method Post -Body @{
-              client_id = $env:AZURE_CLIENT_ID
-              grant_type = 'client_credentials'
-              scope = '499b84ac-1321-427f-aa17-267ca6975798/.default'
-              client_assertion_type = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'
-              client_assertion = $oidc.value
+          $adoToken = az account get-access-token `
+            --resource 499b84ac-1321-427f-aa17-267ca6975798 `
+            --query accessToken --output tsv --only-show-errors
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($adoToken)) {
+              throw 'Azure CLI could not acquire an Azure DevOps access token.'
           }
-          Write-Host "::add-mask::$($token.access_token)"
+          Write-Host "::add-mask::$adoToken"
           $body = @{
               resources = @{ repositories = @{ self = @{ refName = $env:ADO_PIPELINE_REF } } }
               templateParameters = @{
@@ -91,6 +92,6 @@ jobs:
           $project = [uri]::EscapeDataString($env:ADO_PROJECT)
           $uri = "$($env:ADO_ORGANIZATION_URL.TrimEnd('/'))/$project/_apis/pipelines/$env:ADO_PIPELINE_ID/runs?api-version=7.1"
           $run = Invoke-RestMethod $uri -Method Post -ContentType 'application/json' -Body $body -Headers @{
-              Authorization = "Bearer $($token.access_token)"
+              Authorization = "Bearer $adoToken"
           }
           "Queued ADO run [$($run.id)]($($run._links.web.href)) (probeOnly=$probeOnly)." >> $env:GITHUB_STEP_SUMMARY

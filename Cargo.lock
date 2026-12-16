@@ -4,15 +4,15 @@ version = 4
 
 [[package]]
 name = "alloc-no-stdlib"
-version = "2.0.4"
+version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc7bb162ec39d46ab1ca8c77bf72e890535becd1751bb45f64c597edb4c8c6b3"
+checksum = "c2fb6cfd47bf496ff64095c20eaba0c201404ee38714d4142fcfa1dc334fcc7a"
 
 [[package]]
 name = "arm-gic"
-version = "0.8.1"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "84372c6068152f635a04870779f0fa0d1b0273dd09dbe1c6747688693d061f06"
+checksum = "c515ae78e71b0da6996b07c9afc2be190df9f60a631fe201d3be991d1e3e7c17"
 dependencies = [
  "arm-sysregs",
  "bitflags",
@@ -23,13 +23,57 @@ dependencies = [
 
 [[package]]
 name = "arm-sysregs"
-version = "0.2.9"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27f98a99c7c6da5d54aa4d6e54504956aade8cdb0de9cd9a2363eb66b1d659a9"
+checksum = "4ade7ce6337d4740899df84854c60a5c104175f0e35978f131724697d9ba3a6d"
+dependencies = [
+ "arm-sysregs-aarch32",
+ "arm-sysregs-common",
+ "arm-sysregs-el0",
+ "arm-sysregs-el1",
+]
+
+[[package]]
+name = "arm-sysregs-aarch32"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f574312ff652ad9bccdf3c0885a4fadfbfb2b4ca26aefafa91736a9fc1e1e97c"
+dependencies = [
+ "arm-sysregs-common",
+ "bitflags",
+]
+
+[[package]]
+name = "arm-sysregs-common"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "362d54f215a3d7413160b2e36bf7972b7990831bc9ac45b76776866d4d99d9bd"
 dependencies = [
  "bitflags",
  "num_enum",
- "paste",
+ "pastey",
+]
+
+[[package]]
+name = "arm-sysregs-el0"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1e73ff608bf096287e4c59c13686b47d76177a76315391edd144cebd3a7efd38"
+dependencies = [
+ "arm-sysregs-aarch32",
+ "arm-sysregs-common",
+ "bitflags",
+]
+
+[[package]]
+name = "arm-sysregs-el1"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "140996601708ec9c1841c526a4de934394bb489c3345913cdee90f4ab0212bf6"
+dependencies = [
+ "arm-sysregs-common",
+ "arm-sysregs-el0",
+ "bitflags",
 ]
 
 [[package]]
@@ -40,9 +84,9 @@ checksum = "21e4227379beff4205943696e6c3e0cd809bacdf3f0edd6e3dd153e2269571a4"
 
 [[package]]
 name = "autocfg"
-version = "1.5.1"
+version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "bitfield-struct"
@@ -63,9 +107,9 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "brotli-decompressor"
-version = "5.0.3"
+version = "6.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3a32acac15fe1967bc3986b2a6347dffc965602354ea6f450ad07e8bfd253583"
+checksum = "968e28b51837a735d00f25c8d10cca6ab376cec4813a65bb8eab1bbce97502c2"
 dependencies = [
  "alloc-no-stdlib",
 ]
@@ -78,15 +122,24 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "compile-time"
-version = "0.2.0"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e55ede5279d4d7c528906853743abeb26353ae1e6c440fcd6d18316c2c2dd903"
+checksum = "72196c3ad358618b77e0c8395b977786e89482d97761d28f4a6c719c28c2e1af"
 dependencies = [
- "once_cell",
+ "compile-time-macros",
+]
+
+[[package]]
+name = "compile-time-macros"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5c5319cbb7d6ce9f683e79149506f5786db2b785c8d2818987bbd38a751fc478"
+dependencies = [
+ "macro-string",
  "proc-macro2",
  "quote",
  "rustc_version",
- "semver",
+ "syn 3.0.10",
  "time",
 ]
 
@@ -145,19 +198,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "linkme"
-version = "0.3.38"
+name = "libc"
+version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10a4e12fd3f6b22d5bc28beccac0f53bb35db4a897c6ddb709c4a0161f72eb6e"
+checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+
+[[package]]
+name = "linkme"
+version = "0.3.40"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a32418c0e069ee13344374f84c2bb831175c60d6c4d0441a61a8797ced9c2387"
 dependencies = [
  "linkme-impl",
 ]
 
 [[package]]
 name = "linkme-impl"
-version = "0.3.38"
+version = "0.3.40"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22cd04c256b1cd686a45898c8fd150c79b801d96a3eb7bae1075f9eb3b4b85c1"
+checksum = "727a35e5aafc17c085ffc275143ba03972fc5678d0736301cf8bb477e6b35d2e"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -181,9 +240,20 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lzma-rust2"
-version = "0.16.5"
+version = "0.26.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca93e534d1142d1d0dcca6d25fe302508a5dfb40b302802904577725ea0b695b"
+checksum = "77b1ef24c57b441d91c7f70c72848ba55b1cf17838843d0a4ea75a9115284221"
+
+[[package]]
+name = "macro-string"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6e7b3a5bbb2f63aaa223a671ea1bd0e7bc16bd30ce387324cf63995deaddbbd2"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
 
 [[package]]
 name = "managed"
@@ -246,16 +316,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "once_cell"
-version = "1.21.4"
+name = "num_threads"
+version = "0.1.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
-
-[[package]]
-name = "paste"
-version = "1.0.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
+checksum = "cabcc654086861f9e1bc5115258de62ef92c79b20f4615a1b0cc57c4e82027d4"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "pastey"
@@ -265,9 +332,9 @@ checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
 name = "patina"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "100cce0ff3adab86dd1682fc5cce0f6f300a2f97c20eb6832c0ad86f65429e59"
+checksum = "9c2eff729cf12aceb2afc6e8bb3cd84635413108430bdce6b4b1be12dd7ec59f"
 dependencies = [
  "atomic_refcell",
  "compile-time",
@@ -289,9 +356,9 @@ dependencies = [
 
 [[package]]
 name = "patina_adv_logger"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bd695603f2dc61015deaff4a6dcf462372473207aa9755428072c532cc6f9cc6"
+checksum = "d1675ef91bc64aef99e0c0b20678a8fb70e7f993b452050f7530f9dd106006a6"
 dependencies = [
  "log",
  "patina",
@@ -303,9 +370,9 @@ dependencies = [
 
 [[package]]
 name = "patina_debugger"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5e9abc1aa0625157f1218fe80e86a8afa1b26fc15bf0eba7bd8f5ca10961c036"
+checksum = "a134b403dc7077f99f31c682f6d07d29051455130a0964c16ce8d9a40d926829"
 dependencies = [
  "bitfield-struct",
  "gdbstub",
@@ -319,9 +386,9 @@ dependencies = [
 
 [[package]]
 name = "patina_dxe_core"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22bed2e7bc26ad7ce9434c9dc467ead5e48a5cf923dc5a8bdb32dd298185e5b5"
+checksum = "eb26d6f2190e145d9306ee0ddfbd478c5b37d9607b57e38d2d2d84901d628bba"
 dependencies = [
  "arm-gic",
  "bitfield-struct",
@@ -345,9 +412,9 @@ dependencies = [
 
 [[package]]
 name = "patina_ffs"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "800320edbfc3c1c4684418b51f5d3aa15f94ef81fb16f204b662da1513829657"
+checksum = "f62e362e7016a6fe595dc0b2f527c12628cd0b332c710766dac4772824e46132"
 dependencies = [
  "log",
  "patina",
@@ -355,9 +422,9 @@ dependencies = [
 
 [[package]]
 name = "patina_ffs_extractors"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf835ee6b5e29dfac5cf9c277b4f4e14ed7821ca3f3c160c6be73f61f0739cac"
+checksum = "fa2d412b622170d8af0c1b62c7a96645aa3ad15ead5e144ed6f660295ae4eefc"
 dependencies = [
  "alloc-no-stdlib",
  "brotli-decompressor",
@@ -368,9 +435,9 @@ dependencies = [
 
 [[package]]
 name = "patina_internal_core"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "550b09bc6c8aed1118321949b10401da3c3b81d426061082bb4008298136d643"
+checksum = "6b25c13a8d063f605a23c3b0f73350f3c4a4381807250e49cd075e272d5c6c94"
 dependencies = [
  "log",
  "patina",
@@ -379,9 +446,9 @@ dependencies = [
 
 [[package]]
 name = "patina_internal_cpu"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a494e78e5ba9953450432e3ab51e8af1e554ccd7113a9964a6323b106df57725"
+checksum = "1a84f6f677084de4343debcf0fb13356722828ea3dbdbbcfb8ee45eeaf6bfce0"
 dependencies = [
  "arm-gic",
  "log",
@@ -396,9 +463,9 @@ dependencies = [
 
 [[package]]
 name = "patina_macro"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c9ef19a6c0ca13a91181342543b2ae5b542dda127760f7de8468f78748080420"
+checksum = "243f6934f4d1ae93439a0d38189a63b5fa42e05048d7ba53b5a2ea73d6703a87"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -408,9 +475,9 @@ dependencies = [
 
 [[package]]
 name = "patina_mm"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c5e52034611ae2adedd58cb4b650361a992ce39952243cf14ba14205d26c1128"
+checksum = "b29e90f84bd8cb8f5c451e8dffb4292d75fdd9fda9979471ea59579befbd3db0"
 dependencies = [
  "log",
  "patina",
@@ -430,9 +497,9 @@ dependencies = [
 
 [[package]]
 name = "patina_paging"
-version = "11.1.2"
+version = "12.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c325adfc53aea54486842faa04da4c046fbb762e472957fe2b25ecadd3cedb1"
+checksum = "2dc5095fbc84dc115d9e0642604a2655d9eae5c717fc38ecf665c3db72818eea"
 dependencies = [
  "bitfield-struct",
  "bitflags",
@@ -442,9 +509,9 @@ dependencies = [
 
 [[package]]
 name = "patina_performance"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "39f3fc59b9ba54037ac9a049468e6cac8c4d0314a7fc3943c04f2b46b413a739"
+checksum = "25f764ee8e0075af30925e2e19eb31388e605c5920ed3e981aec22dac24f80c0"
 dependencies = [
  "log",
  "patina",
@@ -455,9 +522,9 @@ dependencies = [
 
 [[package]]
 name = "patina_samples"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9476011b74488a2a61f3ad4f85ffed98717a8d7fe23472d45b2085f199da76ec"
+checksum = "bcb06ec2416efb7550ca5e1deb267073a038a034f789969d85de1145b0f52954"
 dependencies = [
  "log",
  "patina",
@@ -468,9 +535,9 @@ dependencies = [
 
 [[package]]
 name = "patina_smbios"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2652d36888b0b57cb9add0b2b666313dd7711f01bee3065c57bd1f7af733f48f"
+checksum = "4edccd12f0b1e8a0e043893e18a8a2228db27271d3fee26a3fea5fa532051272"
 dependencies = [
  "bitfield-struct",
  "log",
@@ -482,9 +549,9 @@ dependencies = [
 
 [[package]]
 name = "patina_stacktrace"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "41930f73341e4e6a56209fddca928fcdd03cc581f9a244da301d4ec6023798b3"
+checksum = "31e99c4de0e09971939132065ac0aafbc73c309120d8de664f63d5517a3f4128"
 dependencies = [
  "log",
  "patina",
@@ -492,9 +559,9 @@ dependencies = [
 
 [[package]]
 name = "patina_test"
-version = "24.6.0"
+version = "24.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c35a60414ee69bb78369227b3b54514eb107ee9d50217f1ca8249ab6af309c5"
+checksum = "6ad42f39aa70747a44757186a677c2d21406b8568fde10e5dcadc9f13ca326f8"
 dependencies = [
  "linkme",
  "log",
@@ -556,9 +623,9 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "safe-mmio"
-version = "0.3.2"
+version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e885ed64c91774b671612cb99dda2ede3738b0aa2d39a85a1471b20bf09eabe0"
+checksum = "28132dcc6a3081625d0370e0685bb32ea0fe5f99617a698173df87e9f81f35ec"
 dependencies = [
  "zerocopy",
 ]
@@ -597,18 +664,18 @@ checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
 
 [[package]]
 name = "serde_core"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+checksum = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
 dependencies = [
  "serde_derive",
 ]
 
 [[package]]
 name = "serde_derive"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -673,7 +740,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134"
 dependencies = [
  "deranged",
+ "libc",
  "num-conv",
+ "num_threads",
  "powerfmt",
  "serde_core",
  "time-core",
@@ -698,9 +767,9 @@ dependencies = [
 
 [[package]]
 name = "uart_16550"
-version = "0.8.1"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e1da273f7d8d9a37950980a0b75e680169c4cc47de6ed7dccf3749cbaf5976e2"
+checksum = "a97f2587e2352cdee51c1f55c3eef6ddd4bcb08a9119bfbce800dd4a198fc42a"
 dependencies = [
  "bitflags",
 ]
@@ -719,18 +788,18 @@ checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
 
 [[package]]
 name = "zerocopy"
-version = "0.8.64"
+version = "0.8.66"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ed43f3060383c64b000f3c630550aebdfa9d3b76d48de32390483dd2cc7e0865"
+checksum = "cba8a86aee14fc8cc6c208af60854b3d4ab7185a9a369a12c648faa2716ff42a"
 dependencies = [
  "zerocopy-derive",
 ]
 
 [[package]]
 name = "zerocopy-derive"
-version = "0.8.64"
+version = "0.8.66"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a5cbd820fe3e35fb38c83b6dc7e6b1618bc46e0cd10073ae94e8d52dc468d8b9"
+checksum = "f89bca3b96ceb3cfcb4572790402f977442270d252b9a8504ebc258760c55f94"
 dependencies = [
  "proc-macro2",
  "quote",

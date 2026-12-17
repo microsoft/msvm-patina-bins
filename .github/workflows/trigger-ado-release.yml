@@ -1,0 +1,97 @@
+name: Trigger internal Patina build
+
+on:
+  push:
+    branches:
+      - user/maheeraeron/patina-binary-pipeline
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published release tag (required for a real build)
+        type: string
+        default: probe
+      probe_only:
+        description: Only verify GitHub to ADO authentication and triggering
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  queue:
+    runs-on: ubuntu-latest
+    environment: ado-patina
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Azure login (OIDC)
+        uses: azure/login@8c334a195cbb38e46038007b304988d888bf676a
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Queue ADO probe
+        shell: pwsh
+        env:
+          ADO_ORGANIZATION_URL: ${{ secrets.ADO_ORGANIZATION_URL }}
+          ADO_PROJECT: ${{ secrets.ADO_PROJECT }}
+          ADO_PIPELINE_ID: ${{ secrets.ADO_PIPELINE_ID }}
+          ADO_PIPELINE_REF: ${{ secrets.ADO_PIPELINE_REF }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag || 'probe' }}
+          PROBE_ONLY: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.probe_only) }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('ADO_ORGANIZATION_URL', 'ADO_PROJECT', 'ADO_PIPELINE_ID', 'ADO_PIPELINE_REF')) {
+              if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+                  throw "Missing GitHub environment secret: $name"
+              }
+          }
+          $organization = [uri]$env:ADO_ORGANIZATION_URL
+          if ($organization.Scheme -ne 'https' -or $organization.Host -notin @('dev.azure.com', 'microsoft.visualstudio.com')) {
+              throw 'ADO_ORGANIZATION_URL must be an HTTPS Azure DevOps organization URL.'
+          }
+          if ($env:ADO_PIPELINE_ID -notmatch '^[1-9][0-9]*$' -or $env:ADO_PIPELINE_REF -notmatch '^refs/heads/') {
+              throw 'Configure a numeric pipeline ID and a full refs/heads/... ADO branch.'
+          }
+          $probeOnly = $env:PROBE_ONLY -eq 'true'
+          $sourceCommit = 'probe'
+          if (-not $probeOnly) {
+              if ($env:RELEASE_TAG -cnotmatch '^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9a-z]+([.-][0-9a-z]+)*)?$') {
+                  throw 'A real build requires a versioned release tag.'
+              }
+              $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
+              $api = "https://api.github.com/repos/$env:GITHUB_REPOSITORY"
+              $release = Invoke-RestMethod "$api/releases/tags/$env:RELEASE_TAG" -Headers $headers
+              if ($release.draft -or -not $release.published_at) {
+                  throw 'Release must be published before queuing ADO.'
+              }
+              $commit = Invoke-RestMethod "$api/commits/$env:RELEASE_TAG" -Headers $headers
+              $sourceCommit = $commit.sha
+          }
+          $adoToken = az account get-access-token `
+            --resource 499b84ac-1321-427f-aa17-267ca6975798 `
+            --query accessToken --output tsv --only-show-errors
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($adoToken)) {
+              throw 'Azure CLI could not acquire an Azure DevOps access token.'
+          }
+          Write-Host "::add-mask::$adoToken"
+          $body = @{
+              resources = @{ repositories = @{ self = @{ refName = $env:ADO_PIPELINE_REF } } }
+              templateParameters = @{
+                  probeOnly = $probeOnly
+                  sourceRepository = $env:GITHUB_REPOSITORY
+                  releaseTag = $env:RELEASE_TAG
+                  sourceCommit = $sourceCommit
+              }
+          } | ConvertTo-Json -Depth 10
+          $project = [uri]::EscapeDataString($env:ADO_PROJECT)
+          $uri = "$($env:ADO_ORGANIZATION_URL.TrimEnd('/'))/$project/_apis/pipelines/$env:ADO_PIPELINE_ID/runs?api-version=7.1"
+          $run = Invoke-RestMethod $uri -Method Post -ContentType 'application/json' -Body $body -Headers @{
+              Authorization = "Bearer $adoToken"
+          }
+          "Queued ADO run [$($run.id)]($($run._links.web.href)) (probeOnly=$probeOnly)." >> $env:GITHUB_STEP_SUMMARY

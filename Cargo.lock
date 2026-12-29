@@ -263,7 +263,7 @@ checksum = "0ca88d725a0a943b096803bd34e73a4437208b6077654cc4ecb2947a5f91618d"
 
 [[package]]
 name = "msvm_dxe_core"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "log",
  "patina",

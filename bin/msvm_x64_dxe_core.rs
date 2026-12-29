@@ -10,8 +10,12 @@
 #![no_std]
 #![no_main]
 
-use core::{ffi::c_void, panic::PanicInfo};
+use core::ffi::c_void;
+use core::panic::PanicInfo;
+use core::sync::atomic::AtomicU64;
+use core::sync::atomic::Ordering;
 use msvm_resources::FailFast;
+use msvm_resources::config::MsvmPatinaConfig;
 use msvm_resources::x64::COM2_REGISTER_BASE;
 use patina::{debug::log::Format, peripheral::serial::uart::Uart16550, standard::efi};
 use patina_adv_logger::{
@@ -62,6 +66,8 @@ static DEBUGGER: patina_debugger::PatinaDebugger<Uart16550> =
             .with_log_policy(patina_debugger::DebuggerLoggingPolicy::FullLogging)
             .with_transport_init();
 
+static TSC_FREQUENCY: AtomicU64 = AtomicU64::new(0);
+
 struct Msvm;
 
 // Default `MemoryInfo` implementation is sufficient for Msvm.
@@ -71,7 +77,10 @@ impl CpuInfo for Msvm {
     const ENABLE_MP_SERVICES: bool = false;
 
     fn perf_timer_frequency() -> Option<u64> {
-        Some(1_000_000)
+        match TSC_FREQUENCY.load(Ordering::Acquire) {
+            0 => None,
+            frequency => Some(frequency),
+        }
     }
 
     fn exception_handlers() -> &'static [(ExceptionType, &'static dyn InterruptHandler)] {
@@ -111,6 +120,12 @@ pub unsafe extern "efiapi" fn _start(physical_hob_list: *const c_void) -> ! {
 
     #[cfg(feature = "build_debugger")]
     patina_debugger::set_debugger(&DEBUGGER);
+
+    if let Ok(config) = unsafe { MsvmPatinaConfig::from_hob_list(physical_hob_list) } {
+        TSC_FREQUENCY.store(config.tsc_frequency, Ordering::Release);
+    } else {
+        log::warn!("TSC frequency unavailable in MSVM config HOB; using timer calibration");
+    }
 
     log::info!("DXE Core Platform Binary v{}", env!("CARGO_PKG_VERSION"));
     CORE.entry_point(physical_hob_list)

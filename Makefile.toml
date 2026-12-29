@@ -319,7 +319,16 @@ exec --fail-on-error cargo test --target ${target} --workspace --features std
 
 [tasks.build-efi-exec]
 command = "cargo"
-args = ["build", "--bin", "${CARGO_BIN_NAME}", "--target", "${CARGO_BIN_TARGET}", "--no-default-features", "--features", "${COMBINED_FEATURES}", "@@split(NO_STD_FLAGS, )"]
+args = [
+    "rustc",
+    "--bin", "${CARGO_BIN_NAME}",
+    "--target", "${CARGO_BIN_TARGET}",
+    "--no-default-features",
+    "--features", "${COMBINED_FEATURES}",
+    "@@split(NO_STD_FLAGS, )",
+    "--",
+    "-C", "link-arg=/PDBALTPATH:${CARGO_BIN_NAME}.pdb",
+]
 
 [tasks.build-efi-prepare-features]
 script_runner = "@duckscript"
@@ -391,22 +400,22 @@ run_task = "build-efi-exec"
 
 [tasks.msvm-x64]
 description = """Builds the DEBUG MSVM X64 UEFI firmware."""
-env = { CARGO_BIN_NAME = "msvm_x64_dxe_core", "RUSTC_PROFILE" = "dev", CARGO_BIN_TARGET = "x86_64-unknown-uefi", CARGO_BIN_FEATURES = "${BASE_FEATURES},x64,build_debugger", CARGO_TARGET_X86_64_UNKNOWN_UEFI_RUSTFLAGS = "-C link-arg=/PDBALTPATH:msvm_x64_dxe_core.pdb" }
+env = { CARGO_BIN_NAME = "msvm_x64_dxe_core", "RUSTC_PROFILE" = "dev", CARGO_BIN_TARGET = "x86_64-unknown-uefi", CARGO_BIN_FEATURES = "${BASE_FEATURES},x64,build_debugger" }
 run_task = "build-efi"
 
 [tasks.msvm-x64-release]
 description = """Builds the RELEASE MSVM X64 UEFI firmware."""
-env = { CARGO_BIN_NAME = "msvm_x64_dxe_core", "RUSTC_PROFILE" = "release", CARGO_BIN_TARGET = "x86_64-unknown-uefi", CARGO_BIN_FEATURES = "${BASE_FEATURES},x64", CARGO_TARGET_X86_64_UNKNOWN_UEFI_RUSTFLAGS = "-C link-arg=/PDBALTPATH:msvm_x64_dxe_core.pdb" }
+env = { CARGO_BIN_NAME = "msvm_x64_dxe_core", "RUSTC_PROFILE" = "release", CARGO_BIN_TARGET = "x86_64-unknown-uefi", CARGO_BIN_FEATURES = "${BASE_FEATURES},x64" }
 run_task = "build-efi"
 
 [tasks.msvm-aarch64]
 description = """Builds the DEBUG MSVM AARCH64 UEFI firmware."""
-env = { CARGO_BIN_NAME = "msvm_aarch64_dxe_core", "RUSTC_PROFILE" = "dev", CARGO_BIN_TARGET = "aarch64-unknown-uefi", CARGO_BIN_FEATURES = "${BASE_FEATURES},aarch64,build_debugger", CARGO_TARGET_AARCH64_UNKNOWN_UEFI_RUSTFLAGS = "-C link-arg=/PDBALTPATH:msvm_aarch64_dxe_core.pdb" }
+env = { CARGO_BIN_NAME = "msvm_aarch64_dxe_core", "RUSTC_PROFILE" = "dev", CARGO_BIN_TARGET = "aarch64-unknown-uefi", CARGO_BIN_FEATURES = "${BASE_FEATURES},aarch64,build_debugger" }
 run_task = "build-efi"
 
 [tasks.msvm-aarch64-release]
 description = """Builds the RELEASE MSVM AARCH64 UEFI firmware."""
-env = { CARGO_BIN_NAME = "msvm_aarch64_dxe_core", "RUSTC_PROFILE" = "release", CARGO_BIN_TARGET = "aarch64-unknown-uefi", CARGO_BIN_FEATURES = "${BASE_FEATURES},aarch64", CARGO_TARGET_AARCH64_UNKNOWN_UEFI_RUSTFLAGS = "-C link-arg=/PDBALTPATH:msvm_aarch64_dxe_core.pdb" }
+env = { CARGO_BIN_NAME = "msvm_aarch64_dxe_core", "RUSTC_PROFILE" = "release", CARGO_BIN_TARGET = "aarch64-unknown-uefi", CARGO_BIN_FEATURES = "${BASE_FEATURES},aarch64" }
 run_task = "build-efi"
 
 [tasks.doc]

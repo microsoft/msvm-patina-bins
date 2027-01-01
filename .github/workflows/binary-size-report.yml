@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 0
 
       - name: 🛠️ Download Rust Tools Base Branch (${{ github.base_ref }}) 🛠️
-        uses: OpenDevicePartnership/patina-devops/.github/actions/rust-tool-cache@37902f7991125091a91ca4054395d2d65576a7f5 # v0.3.16
+        uses: OpenDevicePartnership/patina-devops/.github/actions/rust-tool-cache@8b7d426067b8ba2b55f2c3ea66678a38b489610d # v0.3.18
 
       - name: Build Base Branch (${{ github.base_ref }})
         run: |
@@ -56,7 +56,7 @@ jobs:
           fetch-depth: 0
 
       - name: 🛠️ Download Rust Tools PR Branch (${{ github.head_ref }}) 🛠️
-        uses: OpenDevicePartnership/patina-devops/.github/actions/rust-tool-cache@37902f7991125091a91ca4054395d2d65576a7f5 # v0.3.16
+        uses: OpenDevicePartnership/patina-devops/.github/actions/rust-tool-cache@8b7d426067b8ba2b55f2c3ea66678a38b489610d # v0.3.18
 
       - name: Build PR Branch (${{ github.head_ref }})
         run: |

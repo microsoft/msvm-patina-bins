@@ -23,5 +23,5 @@ jobs:
       contents: write
       pull-requests: write
 
-    uses: OpenDevicePartnership/patina-devops/.github/workflows/UpdateReleaseDraft.yml@37902f7991125091a91ca4054395d2d65576a7f5 # v0.3.16
+    uses: OpenDevicePartnership/patina-devops/.github/workflows/UpdateReleaseDraft.yml@8b7d426067b8ba2b55f2c3ea66678a38b489610d # v0.3.18
     secrets: inherit

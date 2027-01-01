@@ -50,7 +50,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: 🔤 Check Spelling 🔤
-        uses: streetsidesoftware/cspell-action@de2a73e963e7443969755b648a1008f77033c5b2 # v8.4.0
+        uses: streetsidesoftware/cspell-action@8b9cb07fd664a567beafb195df6be8dd0e0aa510 # v10.0.0
         with:
           treat_flagged_words_as_errors: true
           strict: true
@@ -65,7 +65,7 @@ jobs:
 
       # Run the tests that require the rust tools, but not a specific OS.
       - name: 🛠️ Download Rust Tools 🛠️
-        uses: OpenDevicePartnership/patina-devops/.github/actions/rust-tool-cache@37902f7991125091a91ca4054395d2d65576a7f5 # v0.3.16
+        uses: OpenDevicePartnership/patina-devops/.github/actions/rust-tool-cache@8b7d426067b8ba2b55f2c3ea66678a38b489610d # v0.3.18
 
       - name: Run cargo-vet
         if: ${{ inputs.run-cargo-vet }}
@@ -97,7 +97,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: 🛠️ Download Rust Tools 🛠️
-        uses: OpenDevicePartnership/patina-devops/.github/actions/rust-tool-cache@37902f7991125091a91ca4054395d2d65576a7f5 # v0.3.16
+        uses: OpenDevicePartnership/patina-devops/.github/actions/rust-tool-cache@8b7d426067b8ba2b55f2c3ea66678a38b489610d # v0.3.18
 
       - name: Run cargo-clippy
         run: cargo make clippy
@@ -110,7 +110,7 @@ jobs:
 
       - name: Upload Coverage Report
         if: github.repository_owner == 'OpenDevicePartnership'
-        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: target/lcov.info
@@ -128,7 +128,7 @@ jobs:
         shell: bash
 
       - name: Upload Artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ runner.os }}-${{ runner.arch }}-ci-artifacts
           path: |
@@ -137,7 +137,7 @@ jobs:
 
       - name: Upload Additional Artifacts
         if: ${{ inputs.additional-artifacts != '' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ runner.os }}-${{ runner.arch }}-additional-artifacts
           path: ${{ inputs.additional-artifacts }}

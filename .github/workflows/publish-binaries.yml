@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: 🛠️ Download Rust Tools 🛠️
-        uses: OpenDevicePartnership/patina-devops/.github/actions/rust-tool-cache@37902f7991125091a91ca4054395d2d65576a7f5 # v0.3.16
+        uses: OpenDevicePartnership/patina-devops/.github/actions/rust-tool-cache@8b7d426067b8ba2b55f2c3ea66678a38b489610d # v0.3.18
 
       - name: Setup artifacts directories
         run: |
